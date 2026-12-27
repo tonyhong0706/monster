@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff2e93" />
+  <title>BABYMONSTER 臉部特徵猜成員</title>
+  <style>
+    :root {
+      --pink: #ff2e93;
+      --hot-pink: #ff58b0;
+      --blue: #31c7ff;
+      --electric-blue: #4c70ff;
+      --ink: #171329;
+      --white: #fff;
+      --paper: #f7f5ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", "Noto Sans TC", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 20%, rgba(255,46,147,.16), transparent 22rem),
+        radial-gradient(circle at 88% 70%, rgba(49,199,255,.18), transparent 26rem),
+        #fbfaff;
+    }
+    button, input { font: inherit; }
+    .shell { max-width: 1180px; min-height: 100vh; margin: 0 auto; padding: 0 28px; }
+    .topbar {
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid rgba(23,19,41,.08);
+    }
+    .brand {
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 900;
+      letter-spacing: .06em;
+      cursor: pointer;
+    }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--pink), var(--blue));
+      color: white;
+      transform: rotate(-5deg);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .score-pill {
+      min-width: 106px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: white;
+      font-weight: 900;
+      box-shadow: 3px 3px 0 var(--blue);
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .start-screen.active {
+      min-height: calc(100vh - 82px);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      overflow: hidden;
+    }
+    .start-card { position: relative; width: 100%; max-width: 760px; padding: 48px 20px; }
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 16px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: white;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .15em;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(50px, 9vw, 92px);
+      line-height: .92;
+      letter-spacing: -.075em;
+    }
+    h1 span {
+      color: transparent;
+      background: linear-gradient(90deg, var(--pink), var(--electric-blue));
+      background-clip: text;
+      -webkit-background-clip: text;
+    }
+    .subtitle {
+      max-width: 540px;
+      margin: 24px auto 30px;
+      color: #666071;
+      font-size: 18px;
+      line-height: 1.7;
+    }
+    .primary-button, .next-button {
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--pink);
+      color: white;
+      padding: 16px 24px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 5px 5px 0 var(--ink);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .primary-button:hover, .next-button:hover { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--ink); }
+    .primary-button span { margin-left: 18px; }
+
+    .quiz-screen.active {
+      min-height: calc(100vh - 82px);
+      display: grid;
+      align-content: start;
+      padding: 28px 0 36px;
+    }
+    .quiz-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .question-count {
+      color: #777087;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+    .progress-track {
+      grid-column: 1 / -1;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #dedbea;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 14.28%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--pink), var(--blue));
+      transition: width .25s ease;
+    }
+    .quiz-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 430px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .photo-panel {
+      position: relative;
+      height: 520px;
+      border: 3px solid var(--ink);
+      border-radius: 28px;
+      overflow: hidden;
+      background: #eceaf4;
+      box-shadow: 8px 8px 0 var(--blue);
+    }
+    .photo-panel img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: top;
+      transition: transform .25s ease;
+    }
+    .photo-label {
+      position: absolute;
+      z-index: 4;
+      left: 14px;
+      top: 14px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--ink);
+      color: white;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+    .upload-button {
+      position: absolute;
+      z-index: 5;
+      right: 14px;
+      bottom: 14px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: white;
+      color: var(--ink);
+      padding: 0 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--pink);
+    }
+    .upload-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .content-panel { min-width: 0; }
+    .clue-card {
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border: 2px solid var(--ink);
+      border-radius: 24px;
+      background: var(--ink);
+      color: white;
+      padding: 24px 28px;
+      box-shadow: 7px 7px 0 var(--pink);
+    }
+    .clue-kicker {
+      margin-bottom: 8px;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .16em;
+    }
+    .clue-card h2 {
+      margin: 0;
+      font-size: clamp(20px, 2.5vw, 30px);
+      line-height: 1.35;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .option-button {
+      min-height: 92px;
+      border: 2px solid #dad6e6;
+      border-radius: 18px;
+      background: white;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .15s, border-color .15s, background .15s;
+    }
+    .option-button:hover:not(:disabled) {
+      transform: translateY(-3px);
+      border-color: var(--electric-blue);
+    }
+    .option-letter {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--electric-blue);
+      border: 1px solid #e5e1ef;
+    }
+    .option-button.correct { border-color: #27a96b; background: #edfff5; }
+    .option-button.wrong { border-color: #ed4d73; background: #fff0f4; }
+    .option-button.dimmed { opacity: .48; }
+    .option-button:disabled { cursor: default; }
+    .feedback-row {
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .feedback { font-weight: 900; }
+    .feedback.correct { color: #168052; }
+    .feedback.wrong { color: #c52f55; }
+    .next-button { padding: 12px 18px; }
+    .next-button[hidden] { display: none; }
+
+    .result-screen.active {
+      min-height: calc(100vh - 82px);
+      display: grid;
+      place-items: center;
+    }
+    .result-card {
+      width: min(560px, 100%);
+      text-align: center;
+      border: 3px solid var(--ink);
+      border-radius: 32px;
+      background: white;
+      padding: 42px 28px;
+      box-shadow: 10px 10px 0 var(--pink);
+    }
+    .result-score {
+      width: 160px;
+      height: 160px;
+      margin: 12px auto 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 10px solid #f2efff;
+      outline: 3px solid var(--blue);
+      font-size: 64px;
+      font-weight: 900;
+      color: var(--pink);
+    }
+    .result-score small { display: block; color: #777087; font-size: 17px; }
+    .result-card h2 { margin: 0 0 8px; font-size: 34px; }
+    .result-card p { color: #666071; line-height: 1.7; }
+
+    @media (max-width: 820px) {
+      .shell { padding: 0 16px; }
+      .topbar { height: 70px; }
+      .brand > span:last-child { display: none; }
+      .start-screen.active, .quiz-screen.active, .result-screen.active { min-height: calc(100vh - 70px); }
+      .quiz-screen.active { padding-top: 18px; }
+      .quiz-layout { grid-template-columns: 1fr; gap: 16px; }
+      .photo-panel { height: min(48vh, 430px); box-shadow: 5px 5px 0 var(--blue); }
+      .clue-card { min-height: 118px; padding: 18px 20px; }
+      .options-grid { gap: 8px; margin-top: 12px; }
+      .option-button { min-height: 70px; padding: 8px 10px; font-size: 15px; }
+    }
+    @media (max-width: 430px) {
+      .shell { padding: 0 12px; }
+      .quiz-layout { gap: 12px; }
+      .photo-panel { height: 330px; }
+      .upload-button { height: 40px; }
+      .clue-card h2 { font-size: 18px; }
+      .option-letter { width: 32px; height: 32px; }
+      .feedback-row { align-items: center; }
+      .next-button { white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <button class="brand" id="homeButton" type="button" aria-label="回到首頁">
+        <span class="brand-mark">BM</span>
+        <span>BABYMONSTER</span>
+      </button>
+      <div class="score-pill" id="scoreText" aria-live="polite">0 分</div>
+    </header>
+
+    <main>
+      <section class="screen start-screen active" id="startScreen">
+        <div class="start-card">
+          <p class="eyebrow">FACE QUIZ / BABYMONSTER</p>
+          <h1>猜猜看，<br><span>這張臉是誰？</span></h1>
+          <p class="subtitle">每位成員備有 50 組局部取景；一次挑戰七題，七位成員不重複。</p>
+          <button class="primary-button" id="startButton" type="button">開始挑戰 <span>→</span></button>
+        </div>
+      </section>
+
+      <section class="screen quiz-screen" id="quizScreen">
+        <div class="quiz-head">
+          <div class="question-count">QUESTION <span id="questionNumber">01</span> / <span id="questionTotal">7</span></div>
+          <div class="question-count" id="progressPercent">2%</div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <div class="quiz-layout">
+          <div class="photo-panel">
+            <span class="photo-label">MEMBER PHOTO</span>
+            <img id="questionImage" src="" alt="BABYMONSTER 成員照片" />
+            <label class="upload-button" for="photoUpload">
+              <span aria-hidden="true">📷</span>
+              <span>拍照 / 上傳</span>
+              <input id="photoUpload" type="file" accept="image/*" capture="user" />
+            </label>
+          </div>
+
+          <div class="content-panel">
+            <div class="clue-card">
+              <span class="clue-kicker">請觀察照片中的臉部特徵</span>
+              <h2 id="questionText">載入題目中...</h2>
+            </div>
+
+            <div class="options-grid" id="optionsGrid" aria-label="成員選項"></div>
+            <div class="feedback-row">
+              <div class="feedback" id="feedback" aria-live="polite"></div>
+              <button class="next-button" id="nextButton" type="button" hidden>下一題 →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen result-screen" id="resultScreen">
+        <div class="result-card">
+          <p class="eyebrow">CHALLENGE COMPLETE</p>
+          <div class="result-score"><div><span id="resultScore">0</span><small>/ 7</small></div></div>
+          <h2 id="resultTitle">再挑戰一次！</h2>
+          <p id="resultText">多觀察眼型、鼻型與臉部輪廓，下次一定能拿到更高分。</p>
+          <button class="primary-button" id="restartButton" type="button">再玩一次 <span>↻</span></button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const members = {
+      Ruka: "https://www.ygfamily.com/contents/images/2026/10/1_1.jpg",
+      Pharita: "https://www.ygfamily.com/contents/images/2026/10/2_1.jpg",
+      Asa: "https://www.ygfamily.com/contents/images/2026/10/3_1.jpg",
+      Ahyeon: "https://www.ygfamily.com/contents/images/2026/10/4_1.jpg",
+      Rami: "https://www.ygfamily.com/contents/images/2024/11/rami_1.jpg",
+      Rora: "https://www.ygfamily.com/contents/images/2026/10/5_1.jpg",
+      Chiquita: "https://www.ygfamily.com/contents/images/2026/10/6_1.jpg"
+    };
+
+    const memberNames = Object.keys(members);
+    const featureTemplates = [
+      { text: "請只看放大的左眼：注意眼型、眼尾方向與眼線形狀。", origin: "38% 36%" },
+      { text: "請只看放大的右眼：注意眼瞼弧度、眼尾線條與睫毛方向。", origin: "62% 36%" },
+      { text: "請只看放大的雙眼：比較眼距、眼型弧度與整體明亮度。", origin: "50% 38%" },
+      { text: "請只看放大的鼻部：觀察鼻梁高度、鼻翼寬度與鼻尖輪廓。", origin: "50% 49%" },
+      { text: "請只看放大的眉型：注意眉峰位置、眉尾角度與眉毛濃度。", origin: "50% 29%" },
+      { text: "請只看放大的嘴部：觀察唇形、嘴角弧度與上下唇比例。", origin: "50% 68%" },
+      { text: "請只看放大的頰部：注意顴骨高度、蘋果肌與臉頰線條。", origin: "34% 55%" },
+      { text: "請只看放大的下顎輪廓：觀察下顎角、下巴形狀與輪廓俐落度。", origin: "50% 78%" }
+    ];
+    const photoPools = {};
+    memberNames.forEach((name) => {
+      photoPools[name] = Array.from({ length: 50 }, (_, index) => {
+        const feature = featureTemplates[index % featureTemplates.length];
+        return {
+          image: members[name],
+          text: feature.text,
+          zoom: 3.8 + (index % 6) * 0.18,
+          origin: feature.origin
+        };
+      });
+    });
+
+    const usedPhotoIndexes = {};
+    memberNames.forEach((name) => { usedPhotoIndexes[name] = new Set(); });
+
+    const startScreen = document.getElementById("startScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const scoreText = document.getElementById("scoreText");
+    const questionImage = document.getElementById("questionImage");
+    const questionText = document.getElementById("questionText");
+    const questionNumber = document.getElementById("questionNumber");
+    const questionTotal = document.getElementById("questionTotal");
+    const progressFill = document.getElementById("progressFill");
+    const progressPercent = document.getElementById("progressPercent");
+    const optionsGrid = document.getElementById("optionsGrid");
+    const feedback = document.getElementById("feedback");
+    const nextButton = document.getElementById("nextButton");
+    const photoUpload = document.getElementById("photoUpload");
+
+    let quizQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let customObjectUrl = null;
+
+    function shuffle(items) {
+      return [...items].sort(() => Math.random() - 0.5);
+    }
+
+    function showScreen(screen) {
+      [startScreen, quizScreen, resultScreen].forEach((item) => item.classList.remove("active"));
+      screen.classList.add("active");
+    }
+
+    function startGame() {
+      currentIndex = 0;
+      score = 0;
+      scoreText.textContent = "0 分";
+      memberNames.forEach((name) => usedPhotoIndexes[name].clear());
+      quizQuestions = shuffle(memberNames).map((name) => {
+        const unused = photoPools[name].map((photo, index) => ({ photo, index }))
+          .filter(({ index }) => !usedPhotoIndexes[name].has(index));
+        const selected = unused[Math.floor(Math.random() * unused.length)];
+        usedPhotoIndexes[name].add(selected.index);
+        return { member: name, ...selected.photo };
+      });
+      showScreen(quizScreen);
+      renderQuestion();
+    }
+
+    function getChoices(correctMember) {
+      const names = Object.keys(members);
+      const distractors = shuffle(names.filter((name) => name !== correctMember)).slice(0, 3);
+      return shuffle([correctMember, ...distractors]);
+    }
+
+    function renderQuestion() {
+      if (customObjectUrl) {
+        URL.revokeObjectURL(customObjectUrl);
+        customObjectUrl = null;
+      }
+      photoUpload.value = "";
+
+      const question = quizQuestions[currentIndex];
+      const progress = ((currentIndex + 1) / quizQuestions.length) * 100;
+      questionNumber.textContent = String(currentIndex + 1).padStart(2, "0");
+      questionTotal.textContent = quizQuestions.length;
+      progressFill.style.width = progress + "%";
+      progressPercent.textContent = Math.round(progress) + "%";
+      questionText.textContent = question.text;
+      questionImage.src = question.image;
+      questionImage.alt = "BABYMONSTER 成員的臉部照片";
+      questionImage.style.transform = `scale(${question.zoom || 3.8})`;
+      questionImage.style.transformOrigin = question.origin || "50% 42%";
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      nextButton.hidden = true;
+      optionsGrid.innerHTML = "";
+
+      getChoices(question.member).forEach((name, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "option-button";
+        button.dataset.member = name;
+        button.innerHTML = `<span class="option-letter">${String.fromCharCode(65 + index)}</span><span>${name}</span>`;
+        button.addEventListener("click", () => chooseAnswer(button, question.member));
+        optionsGrid.appendChild(button);
+      });
+    }
+
+    function chooseAnswer(selectedButton, correctMember) {
+      const buttons = [...document.querySelectorAll(".option-button")];
+      buttons.forEach((button) => {
+        button.disabled = true;
+        if (button.dataset.member === correctMember) button.classList.add("correct");
+        else if (button === selectedButton) button.classList.add("wrong");
+        else button.classList.add("dimmed");
+      });
+
+      if (selectedButton.dataset.member === correctMember) {
+        score++;
+        scoreText.textContent = `${score} 分`;
+        feedback.textContent = "答對了！你觀察得很仔細 ✦";
+        feedback.className = "feedback correct";
+      } else {
+        feedback.textContent = `正確答案是 ${correctMember}`;
+        feedback.className = "feedback wrong";
+      }
+      nextButton.hidden = false;
+      nextButton.textContent = currentIndex === quizQuestions.length - 1 ? "查看結果 →" : "下一題 →";
+    }
+
+    function showResult() {
+      document.getElementById("resultScore").textContent = String(score);
+      const title = document.getElementById("resultTitle");
+      const text = document.getElementById("resultText");
+      if (score >= 6) {
+        title.textContent = "臉部辨識高手！";
+        text.textContent = "你對 BABYMONSTER 的眼型、輪廓與整體氣質都非常熟悉。";
+      } else if (score >= 4) {
+        title.textContent = "觀察力很不錯！";
+        text.textContent = "再看幾張官方照片，就能成為臉部辨識高手。";
+      } else {
+        title.textContent = "再挑戰一次！";
+        text.textContent = "留意眼型、鼻型與下顎線條，下次一定能拿到更高分。";
+      }
+      showScreen(resultScreen);
+    }
+
+    photoUpload.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file || !file.type.startsWith("image/")) return;
+      if (customObjectUrl) URL.revokeObjectURL(customObjectUrl);
+      customObjectUrl = URL.createObjectURL(file);
+      questionImage.src = customObjectUrl;
+      questionImage.alt = "玩家上傳或拍攝的照片";
+    });
+
+    document.getElementById("startButton").addEventListener("click", startGame);
+    document.getElementById("restartButton").addEventListener("click", startGame);
+    document.getElementById("homeButton").addEventListener("click", () => showScreen(startScreen));
+    nextButton.addEventListener("click", () => {
+      if (currentIndex >= quizQuestions.length - 1) showResult();
+      else {
+        currentIndex++;
+        renderQuestion();
+      }
+    });
+  </script>
+</body>
+</html>
